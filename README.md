@@ -28,6 +28,5 @@ This repository documents my hands-on learning journey with Jenkins and CI/CD.
 - Jenkinsfile
 - GitHub integration
 
-## Notes
 
-Learning notes and practical exercises are maintained in the `notes/` directory.
+Testing automatic Jenkins build through GitHub webhook.
