@@ -36,36 +36,57 @@ pipeline {
                 sh 'cd sample-app && python3 -m unittest -v test_app.py'
             }
         }
-        stage('Deploy') {
-    steps {
-        script {
-            sh '''
-                set -e
+            stage('Deploy') {
+            steps {
+                script {
+                    def deployDir = '/var/lib/jenkins/deployments/jenkins-first-pipeline'
+                    def backupCreated = false
 
-                DEPLOY_DIR="/var/lib/jenkins/deployments/jenkins-first-pipeline"
+                    try {
+                        // Step 1: Back up the current version
+                        sh """
+                            set -e
+                            cp '${deployDir}/current/app.py' '${deployDir}/backup/app.py'
+                            echo "Previous version backed up successfully."
+                        """
 
-                # Save the currently deployed version
-                cp "$DEPLOY_DIR/current/app.py" "$DEPLOY_DIR/backup/app.py"
+                        backupCreated = true
 
-                echo "Previous version backed up successfully."
-            '''
+                        // Step 2: Deploy the latest version
+                        sh """
+                            set -e
+                            cp sample-app/app.py '${deployDir}/current/app.py'
+                            echo "New version deployed."
+                        """
 
-            // Remember that a valid backup exists
-            env.DEPLOYMENT_BACKUP_CREATED = 'true'
+                        // Step 3: Verify deployment
+                        sh """
+                            set -e
+                            test -s '${deployDir}/current/app.py'
+                            echo "Deployment verification passed."
+                        """
 
-            sh '''
-                set -e
+                    } catch (Exception err) {
 
-                DEPLOY_DIR="/var/lib/jenkins/deployments/jenkins-first-pipeline"
+                        if (backupCreated) {
+                            echo "Deployment failed! Starting rollback."
 
-                # Deploy the latest application
-                cp sample-app/app.py "$DEPLOY_DIR/current/app.py"
+                            sh """
+                                set -e
+                                cp '${deployDir}/backup/app.py' '${deployDir}/current/app.py'
+                                echo "Rollback completed. Previous version restored."
+                            """
 
-                echo "New application deployed successfully!"
-            '''
+                        } else {
+                            echo "Backup creation failed. No rollback possible."
+                        }
+
+                        throw err
+                    }
+                }
+            }
         }
-    }
-}
+
     }
     post {
         success {
