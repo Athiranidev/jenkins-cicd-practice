@@ -36,6 +36,36 @@ pipeline {
                 sh 'cd sample-app && python3 -m unittest -v test_app.py'
             }
         }
+        stage('Deploy') {
+    steps {
+        script {
+            sh '''
+                set -e
+
+                DEPLOY_DIR="/var/lib/jenkins/deployments/jenkins-first-pipeline"
+
+                # Save the currently deployed version
+                cp "$DEPLOY_DIR/current/app.py" "$DEPLOY_DIR/backup/app.py"
+
+                echo "Previous version backed up successfully."
+            '''
+
+            // Remember that a valid backup exists
+            env.DEPLOYMENT_BACKUP_CREATED = 'true'
+
+            sh '''
+                set -e
+
+                DEPLOY_DIR="/var/lib/jenkins/deployments/jenkins-first-pipeline"
+
+                # Deploy the latest application
+                cp sample-app/app.py "$DEPLOY_DIR/current/app.py"
+
+                echo "New application deployed successfully!"
+            '''
+        }
+    }
+}
     }
     post {
         success {
