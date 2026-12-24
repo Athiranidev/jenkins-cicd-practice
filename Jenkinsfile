@@ -59,9 +59,6 @@ pipeline {
                             echo "New version deployed."
                         """
 
-                        echo "Simulating deployment failure..."
-                        error("Deployment verification failed!")
-
                         // Step 3: Verify deployment
                         sh """
                             set -e
