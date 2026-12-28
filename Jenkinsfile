@@ -36,6 +36,23 @@ pipeline {
                 sh 'cd sample-app && python3 -m unittest -v test_app.py'
             }
         }
+         stage('Docker Build') {
+            steps {
+                echo 'Building Docker image...'
+                sh 'docker build -t jenkins-python-app:v${BUILD_NUMBER} .'
+            }
+        }
+
+        stage('Docker Test') {
+        steps {
+            echo 'Testing Docker container...'
+            sh '''
+                output=$(docker run --rm jenkins-python-app:v${BUILD_NUMBER})
+                echo "$output"
+                echo "$output" | grep -q "Result: 30"
+            '''
+        }
+    }
             stage('Deploy') {
             steps {
                 script {
@@ -86,7 +103,6 @@ pipeline {
                 }
             }
         }
-
     }
     post {
         success {
