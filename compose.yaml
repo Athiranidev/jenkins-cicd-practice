@@ -1,0 +1,9 @@
+services:
+  python-app:
+    build: .
+    container_name: compose-python-app
+    volumes:
+      - my-volume:/app/data
+
+volumes:
+  my-volume:
