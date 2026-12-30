@@ -520,4 +520,255 @@ tail -n 100 app.log | grep -i "error"
 
 ---
 
+## 1. Linux Processes and Services – Revision
+
+Revised the previously covered Linux process and service concepts.
+
+**Commands covered:**
+
+| Command | Purpose |
+|---|---|
+| `ps aux` | Display currently running processes |
+| `pgrep -af jenkins` | Find processes by name and display their commands |
+| `top` | Monitor processes, CPU and memory usage in real time |
+| `htop` | Interactive process monitoring |
+| `lscpu` | Display CPU information |
+| `free -h` | Check memory usage |
+| `df -h` | Check filesystem disk usage |
+| `du -sh directory` | Check directory size |
+| `systemctl status` | Check service status |
+| `systemctl start/stop/restart` | Manage services |
+| `journalctl` | View systemd service logs |
+
+**Key concepts:**
+- Difference between a process and a service.
+- PID identifies a running process.
+- One application can create multiple processes.
+- Difference between `ps` (snapshot) and `top` (live monitoring).
+- Difference between inspecting and managing services.
+- Use `sudo` when administrative privileges are required.
+
+## 2. Ports and Networking
+
+Learned how multiple applications can run on the same physical server using different network ports.
+
+**Commands covered:**
+
+```bash
+hostname -I
+sudo ss -tulnp
+sudo ss -ltnp 'sport = :8080'
+pgrep -af jenkins
+curl -I http://localhost:8080
+```
+
+**Key concepts:**
+- IP address identifies a device on a network.
+- Port identifies a network communication endpoint.
+- `localhost` and `127.0.0.1` refer to the local machine.
+- LAN IP allows other devices on the local network to access a service, subject to network and firewall settings.
+- Difference between TCP and UDP.
+- TCP provides reliable, ordered delivery mechanisms and acknowledgements.
+- UDP is connectionless and has no built-in delivery acknowledgement or retransmission.
+- Difference between a host port and a container port.
+
+**Docker port mapping:**
+
+```bash
+docker run -p 8081:8080 image-name
+```
+
+Format: `HOST_PORT:CONTAINER_PORT`
+
+Understood how Jenkins can use host port 8080 while a Docker application uses container port 8080 and host port 8081.
+
+**Practical observation:**
+
+Identified Jenkins listening on port 8080 using `ss`. Its Java process had PID 1803.
+
+## 3. Git – Clone, Pull and Branches
+
+Learned the difference between downloading a repository and updating an existing repository.
+
+| Command | Purpose |
+|---|---|
+| `git clone URL` | Download a repository for the first time |
+| `git pull` | Fetch and integrate updates from the configured upstream branch |
+| `git switch branch-name` | Switch branches |
+| `git branch` | List local branches |
+| `git branch -a` | List local and remote-tracking branches |
+| `git branch -vv` | Show tracking information |
+| `git status` | Check repository status |
+| `git log --oneline` | View recent commits |
+
+**Important concepts:**
+- `git clone` downloads the repository, including its files and commit history.
+- `git pull` integrates all missing commits from the configured upstream branch.
+- A normal `git pull` does not automatically include changes from every branch.
+- Different developers can work on separate feature branches.
+- Approved changes are generally integrated into the deployment branch through a Pull Request.
+- Check uncommitted changes before pulling or switching branches.
+
+## 4. Website Architecture and HTTP Status Codes
+
+Revised the request flow:
+
+Browser → DNS → Nginx/Apache → Backend Application → Database.
+
+**Key concepts:**
+- DNS resolves domain names to IP addresses.
+- Nginx and Apache act as web servers.
+- Reverse proxy forwards requests to backend applications.
+- Upstream configuration specifies the backend destination to which Nginx forwards requests.
+
+**HTTP status codes covered:**
+
+| Code | Meaning |
+|---|---|
+| 200 | OK |
+| 301 | Moved Permanently |
+| 302 | Found / Redirect |
+| 400 | Bad Request |
+| 401 | Unauthorized |
+| 403 | Forbidden |
+| 404 | Not Found |
+| 500 | Internal Server Error |
+| 502 | Bad Gateway |
+| 503 | Service Unavailable |
+| 504 | Gateway Timeout |
+
+**Troubleshooting concepts:**
+- 401 relates to authentication.
+- 403 relates to authorization or permissions.
+- 404 indicates a missing resource or endpoint.
+- 500 commonly indicates an application-side error.
+- 502 can indicate an upstream communication problem.
+- 503 indicates temporary service unavailability.
+- 504 indicates an upstream timeout.
+
+For a 502 error, investigate Nginx logs, backend service status, listening ports, upstream configuration and application logs.
+
+## 5. Python Application – Manual Deployment
+
+Studied the conceptual workflow for deploying a Python application directly on a Linux server.
+
+### A. Repository preparation
+
+```bash
+git clone repository-url
+cd project-directory
+```
+
+Clone initially to obtain the application source code. Use `git pull` for subsequent updates.
+
+Inspect the project files and identify:
+- Application entry point.
+- Python version requirement.
+- `requirements.txt`.
+- `.env.example`.
+- `README.md`.
+
+### B. Python version and virtual environment
+
+Check the application-required Python version and compare it with the server's installed version.
+
+Install a compatible interpreter if necessary, without replacing the operating system's default Python unnecessarily.
+
+Create a virtual environment:
+
+```bash
+python3.12 -m venv .venv
+```
+
+Activate it:
+
+```bash
+source .venv/bin/activate
+```
+
+Check the version:
+
+```bash
+python --version
+```
+
+### C. Install dependencies
+
+The developer generally provides `requirements.txt` in the repository.
+
+```bash
+pip install -r requirements.txt
+```
+
+This installs the application's required Python packages into the activated virtual environment.
+
+### D. Environment variables
+
+Learned that applications may require:
+- Database host and credentials.
+- API keys.
+- Application port.
+- Other configuration settings.
+
+Two ways to provide environment variables:
+
+Create a `.env` file and use an appropriate library to load it, or export variables through the shell.
+
+Example:
+
+```bash
+export DB_HOST=localhost
+export PORT=8000
+```
+
+Production secrets must be obtained through approved company processes and must not be committed to GitHub.
+
+### E. Start and test the application
+
+Studied Uvicorn startup for a FastAPI application.
+
+Example:
+
+```bash
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+This is an example; the actual module and application object depend on the project.
+
+Test the application:
+
+```bash
+curl -i http://127.0.0.1:8000/
+```
+
+The endpoint must exist in the application.
+
+### F. Production deployment – Introduced
+
+Learned the purpose of the remaining production deployment components:
+
+**systemd**
+- Create a service file.
+- Configure the Linux user, working directory and startup command.
+- Manage the service using `systemctl`.
+- Configure automatic restart and startup at boot.
+- Inspect application logs using `journalctl`.
+
+**Nginx**
+- Configure it as a reverse proxy.
+- Forward requests to the backend application.
+- Configure domain and upstream address.
+
+**DNS and HTTPS**
+- Configure domain-to-server mapping.
+- Configure HTTPS/TLS certificates.
+- Verify external accessibility and firewall settings.
+
+**Monitoring and verification**
+- Check application status.
+- Inspect application and Nginx logs.
+- Verify ports and HTTP responses.
+- Monitor CPU, memory and disk.
+- Troubleshoot and recover failed deployments.
+
 
